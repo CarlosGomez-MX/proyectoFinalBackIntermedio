@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Biblioteca – Proyecto Libros</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 20px;
+  }
+  #contenedor {
+      max-width: 960px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  }
+  h1 {
+      text-align: center;
+      color: #333;
+      margin-top: 0;
+  }
+  .barra {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+  }
+  button {
+      padding: 10px 18px;
+      background: #4e73df;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+  }
+  button:hover {
+      background: #2e59d9;
+  }
+  input[type="number"] {
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      width: 120px;
+  }
+  table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+  }
+  th, td {
+      padding: 8px;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+      font-size: 14px;
+  }
+  th {
+      background: #4e73df;
+      color: white;
+  }
+  tr:nth-child(even) td {
+      background: #f9fafb;
+  }
+  .msg {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #666;
+  }
+</style>
+</head>
+<body>
+
+<div id="contenedor">
+  <h1>📚 Biblioteca (Proyecto Libros)</h1>
+
+  <div class="barra">
+    <button onclick="cargarLibros()">Cargar todos los libros</button>
+
+    <div>
+      <label for="idLibro">Libro por ID:</label>
+      <input type="number" id="idLibro" min="1" placeholder="Ej. 14">
+      <button onclick="buscarLibro()">Buscar</button>
+    </div>
+  </div>
+
+  <table id="tablaLibros">
+      <thead>
+          <tr>
+              <th>#</th>
+              <th>Título</th>
+              <th>Páginas</th>
+              <th>Fecha publicación</th>
+              <th>Editorial</th>
+              <th>Autor</th>
+          </tr>
+      </thead>
+      <tbody></tbody>
+  </table>
+
+  <div class="msg" id="mensaje"></div>
+</div>
+
+<script>
+const API_BASE = "http://localhost:4000";
+
+async function cargarLibros() {
+  const mensaje = document.getElementById("mensaje");
+  mensaje.textContent = "Cargando libros...";
+  try {
+    const res = await fetch(`${API_BASE}/libros`);
+    const datos = await res.json();
+    pintarTabla(datos);
+    mensaje.textContent = `Se encontraron ${datos.length} libros.`;
+  } catch (err) {
+    console.error(err);
+    mensaje.textContent = "Error al cargar los libros.";
+  }
+}
+
+async function buscarLibro() {
+  const id = document.getElementById("idLibro").value;
+  const mensaje = document.getElementById("mensaje");
+
+  if (!id) {
+    mensaje.textContent = "Ingresa un ID de libro para buscar.";
+    return;
+  }
+
+  mensaje.textContent = `Buscando libro con ID ${id}...`;
+  try {
+    const res = await fetch(`${API_BASE}/libros/${id}`);
+    if (!res.ok) {
+      pintarTabla([]);
+      mensaje.textContent = `No se encontró el libro con ID ${id}.`;
+      return;
+    }
+    const libro = await res.json();
+    pintarTabla([libro]);
+    mensaje.textContent = `Mostrando el libro con ID ${id}.`;
+  } catch (err) {
+    console.error(err);
+    mensaje.textContent = "Error al buscar el libro.";
+  }
+}
+
+function pintarTabla(libros) {
+  const tbody = document.querySelector("#tablaLibros tbody");
+  tbody.innerHTML = "";
+
+  libros.forEach(libro => {
+    const fila = document.createElement("tr");
+    fila.innerHTML = `
+      <td>${libro.id_libro}</td>
+      <td>${libro.titulo}</td>
+      <td>${libro.paginas}</td>
+      <td>${libro.fecha_publicacion ?? ""}</td>
+      <td>${libro.editorial ?? ""}</td>
+      <td>${(libro.autor || "") + " " + (libro.apellido || "")}</td>
+    `;
+    tbody.appendChild(fila);
+  });
+}
+</script>
+
+</body>
+</html>

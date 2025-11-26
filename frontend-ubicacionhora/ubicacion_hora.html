@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Ubicación y Hora – Proyecto Registro</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+      font-family: Arial, sans-serif;
+      background: #eef1f5;
+      margin: 0;
+      padding: 20px;
+  }
+  #contenedor {
+      max-width: 900px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  }
+  h1 {
+      text-align: center;
+      color: #333;
+      margin-top: 0;
+  }
+  .fila-botones {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 15px;
+  }
+  button {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      color: white;
+  }
+  #btnObtener {
+      background: #4e73df;
+  }
+  #btnObtener:hover {
+      background: #2e59d9;
+  }
+  #btnGuardar {
+      background: #1cc88a;
+  }
+  #btnGuardar:hover {
+      background: #17a673;
+  }
+  .tarjeta {
+      background: #f9fafb;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 20px;
+      border: 1px solid #e1e5ea;
+  }
+  .tarjeta h2 {
+      margin-top: 0;
+      font-size: 18px;
+      color: #333;
+  }
+  .tarjeta p {
+      margin: 4px 0;
+      font-size: 14px;
+  }
+  table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+  }
+  th, td {
+      padding: 8px;
+      border-bottom: 1px solid #ddd;
+      font-size: 13px;
+      text-align: left;
+  }
+  th {
+      background: #1cc88a;
+      color: white;
+  }
+  tr:nth-child(even) td {
+      background: #f8fdf9;
+  }
+  #mensaje {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #555;
+  }
+</style>
+</head>
+<body>
+
+<div id="contenedor">
+  <h1>🕒 Ubicación y Hora (Proyecto Registro)</h1>
+
+  <div class="fila-botones">
+      <button id="btnObtener" onclick="obtenerUbicacionHora()">Obtener ubicación y hora</button>
+      <button id="btnGuardar" onclick="guardarRegistro()">Guardar registro</button>
+  </div>
+
+  <div id="tarjeta" class="tarjeta" style="display: none;">
+      <h2>Ubicación actual</h2>
+      <p><strong>Ciudad:</strong> <span id="ciudad"></span></p>
+      <p><strong>País:</strong> <span id="pais"></span></p>
+      <p><strong>Latitud:</strong> <span id="latitud"></span></p>
+      <p><strong>Longitud:</strong> <span id="longitud"></span></p>
+      <p><strong>Zona horaria:</strong> <span id="timezone"></span></p>
+      <p><strong>Fecha local:</strong> <span id="fecha"></span></p>
+      <p><strong>Hora local:</strong> <span id="hora"></span></p>
+  </div>
+
+  <h2>Registros guardados</h2>
+  <table>
+      <thead>
+          <tr>
+              <th>ID</th>
+              <th>Latitud</th>
+              <th>Longitud</th>
+              <th>Hora local</th>
+          </tr>
+      </thead>
+      <tbody id="tbodyRegistros"></tbody>
+  </table>
+
+  <div id="mensaje"></div>
+</div>
+
+<script>
+const API_BASE = "http://localhost:5000";
+
+async function obtenerUbicacionHora() {
+    const mensaje = document.getElementById("mensaje");
+    mensaje.textContent = "Obteniendo ubicación y hora...";
+    try {
+        const res = await fetch(`${API_BASE}/ubicacion-hora`);
+        const data = await res.json();
+
+        document.getElementById("ciudad").textContent = data.ciudad || "";
+        document.getElementById("pais").textContent = data.pais || "";
+        document.getElementById("latitud").textContent = data.latitud;
+        document.getElementById("longitud").textContent = data.longitud;
+        document.getElementById("timezone").textContent = data.timezone;
+        document.getElementById("fecha").textContent = data.hora_local_fecha;
+        document.getElementById("hora").textContent = data.hora_local_hora;
+
+        document.getElementById("tarjeta").style.display = "block";
+        mensaje.textContent = "Ubicación y hora obtenidas correctamente.";
+    } catch (err) {
+        console.error(err);
+        mensaje.textContent = "Error al obtener ubicación y hora.";
+    }
+}
+
+async function guardarRegistro() {
+    const mensaje = document.getElementById("mensaje");
+    mensaje.textContent = "Guardando registro...";
+    try {
+        const res = await fetch(`${API_BASE}/ubicacion-hora`, {
+            method: "POST"
+        });
+
+        if (!res.ok) {
+            mensaje.textContent = "Error al guardar el registro.";
+            return;
+        }
+
+        const data = await res.json();
+        mensaje.textContent = `Registro guardado con ID ${data.id}.`;
+        cargarRegistros(); 
+    } catch (err) {
+        console.error(err);
+        mensaje.textContent = "Error al guardar el registro.";
+    }
+}
+
+async function cargarRegistros() {
+    try {
+        const res = await fetch(`${API_BASE}/horas`);
+        const datos = await res.json();
+
+        const tbody = document.getElementById("tbodyRegistros");
+        tbody.innerHTML = "";
+
+        datos.forEach(item => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${item.id}</td>
+                <td>${item.latitud}</td>
+                <td>${item.longitud}</td>
+                <td>${item.hora_local}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        console.error(err);
+        document.getElementById("mensaje").textContent =
+          "Error al cargar los registros guardados.";
+    }
+}
+
+
+cargarRegistros();
+</script>
+
+</body>
+</html>
